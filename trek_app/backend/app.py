@@ -30,12 +30,14 @@ def create_app():
     app.before_request(handle_options_requests)
     app.after_request(add_cors_headers)
 
-    from routes.auth_routes  import auth_bp
-    from routes.admin_routes import admin_bp
-    from routes.staff_routes import staff_bp
-    app.register_blueprint(auth_bp,  url_prefix='/api')
-    app.register_blueprint(admin_bp, url_prefix='/api/admin')
-    app.register_blueprint(staff_bp, url_prefix='/api/staff')
+    from routes.auth_routes    import auth_bp
+    from routes.admin_routes   import admin_bp
+    from routes.staff_routes   import staff_bp
+    from routes.trekker_routes import trekker_bp
+    app.register_blueprint(auth_bp,    url_prefix='/api')
+    app.register_blueprint(admin_bp,   url_prefix='/api/admin')
+    app.register_blueprint(staff_bp,   url_prefix='/api/staff')
+    app.register_blueprint(trekker_bp, url_prefix='/api/trekker')
 
     return app
 
