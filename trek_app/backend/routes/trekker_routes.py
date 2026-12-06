@@ -176,3 +176,65 @@ def get_my_bookings():
         })
 
     return jsonify(result), 200
+
+
+@trekker_bp.route("/bookings/<int:booking_id>/cancel", methods=["PUT"])
+@role_required("trekker")
+def cancel_booking(booking_id):
+    user_id = int(get_jwt_identity())
+    booking = db.session.get(Booking, booking_id)
+
+    if booking is None or booking.user_id != user_id:
+        return jsonify({"error": "Booking not found"}), 404
+
+    if booking.booking_status != "Booked":
+        return jsonify({"error": "Only active bookings can be cancelled"}), 400
+
+    trek = booking.trek
+    if trek and trek.status in ["Started", "Ongoing", "Completed"]:
+        return jsonify({"error": "Cannot cancel booking after the trek has started"}), 400
+
+    booking.booking_status = "Cancelled"
+    if trek:
+        if trek.available_slots < trek.total_slots:
+            trek.available_slots = trek.available_slots + 1
+
+    db.session.commit()
+
+    return jsonify({
+        "message":        "Booking cancelled successfully",
+        "booking_status": booking.booking_status
+    }), 200
+
+
+@trekker_bp.route("/history", methods=["GET"])
+@role_required("trekker")
+def get_trekking_history():
+    user_id = int(get_jwt_identity())
+    status_filter = request.args.get("status", "").strip()
+
+    query = Booking.query.filter_by(user_id=user_id)
+    if status_filter:
+        query = query.filter_by(booking_status=status_filter)
+
+    bookings = query.order_by(Booking.id.desc()).all()
+
+    result = []
+    for booking in bookings:
+        trek = booking.trek
+        result.append({
+            "id":             booking.id,
+            "trek_id":        booking.trek_id,
+            "trek_name":      trek.name if trek else "Unknown",
+            "location":       trek.location if trek else "",
+            "difficulty":     trek.difficulty if trek else "",
+            "start_date":     trek.start_date.isoformat() if trek else "",
+            "duration_days":  trek.duration_days if trek else 0,
+            "price":          trek.price if trek else 0,
+            "trek_status":    trek.status if trek else "Unknown",
+            "booking_date":   booking.booking_date.isoformat(),
+            "booking_status": booking.booking_status,
+            "payment_status": booking.payment_status
+        })
+
+    return jsonify(result), 200

@@ -3,6 +3,23 @@ from flask import jsonify
 from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 from models import User
 
+ALLOWED_TREK_TRANSITIONS = {
+    "Pending":   ["Approved"],
+    "Approved":  ["Open"],
+    "Open":      ["Closed"],
+    "Closed":    ["Open", "Started", "Completed"],
+    "Started":   ["Ongoing", "Completed"],
+    "Ongoing":   ["Completed"],
+    "Completed": []
+}
+
+
+def is_valid_status_transition(current_status, new_status):
+    if current_status == new_status:
+        return True
+    allowed = ALLOWED_TREK_TRANSITIONS.get(current_status, [])
+    return new_status in allowed
+
 
 def role_required(required_role):
     def decorator(route_function):

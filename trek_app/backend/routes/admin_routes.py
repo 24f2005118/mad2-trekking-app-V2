@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from models import db, User, StaffProfile, Trek, Booking
-from helpers import role_required
+from helpers import role_required, is_valid_status_transition
 from werkzeug.security import generate_password_hash
 from datetime import date
 
@@ -158,6 +158,8 @@ def update_trek(trek_id):
     if "status" in data:
         if data["status"] not in TREK_STATUSES:
             return jsonify({"error": "Invalid status"}), 400
+        if not is_valid_status_transition(trek.status, data["status"]):
+            return jsonify({"error": f"Invalid status transition from '{trek.status}' to '{data['status']}'"}), 400
         trek.status = data["status"]
 
     if "price" in data:

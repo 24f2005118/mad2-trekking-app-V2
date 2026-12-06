@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import get_jwt_identity
 from models import db, Trek, Booking
-from helpers import role_required
+from helpers import role_required, is_valid_status_transition
 
 staff_bp = Blueprint("staff", __name__)
 
@@ -101,6 +101,9 @@ def open_or_close_trek(trek_id):
     if new_status not in ["Open", "Closed"]:
         return jsonify({"error": "Status must be 'Open' or 'Closed'"}), 400
 
+    if not is_valid_status_transition(trek.status, new_status):
+        return jsonify({"error": f"Invalid status transition from '{trek.status}' to '{new_status}'"}), 400
+
     trek.status = new_status
     db.session.commit()
 
@@ -124,6 +127,9 @@ def update_trek_progress(trek_id):
     new_status = data.get("status", "").strip()
     if new_status not in ["Started", "Ongoing", "Completed"]:
         return jsonify({"error": "Status must be 'Started', 'Ongoing', or 'Completed'"}), 400
+
+    if not is_valid_status_transition(trek.status, new_status):
+        return jsonify({"error": f"Invalid status transition from '{trek.status}' to '{new_status}'"}), 400
 
     trek.status = new_status
 

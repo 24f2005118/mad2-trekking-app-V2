@@ -3,7 +3,8 @@ const MyBookings = {
         return {
             bookings: [],
             loading:  false,
-            error:    ''
+            msg:      '',
+            isError:  false
         };
     },
 
@@ -14,22 +15,62 @@ const MyBookings = {
     methods: {
         async loadBookings() {
             this.loading = true;
-            this.error   = '';
+            this.msg     = '';
+            this.isError = false;
 
             try {
                 const response = await apiFetch('/trekker/bookings');
                 const data     = await response.json();
 
                 if (!response.ok) {
-                    this.error = data.error || 'Failed to load bookings.';
+                    this.isError = true;
+                    this.msg     = data.error || 'Failed to load bookings.';
                     return;
                 }
 
                 this.bookings = data;
             } catch (err) {
-                this.error = 'Cannot connect to server.';
+                this.isError = true;
+                this.msg     = 'Cannot connect to server.';
             } finally {
                 this.loading = false;
+            }
+        },
+
+        canCancel(b) {
+            if (b.booking_status !== 'Booked') {
+                return false;
+            }
+            if (b.trek_status === 'Started' || b.trek_status === 'Ongoing' || b.trek_status === 'Completed') {
+                return false;
+            }
+            return true;
+        },
+
+        async cancelBooking(bookingId) {
+            if (!confirm('Are you sure you want to cancel this booking?')) {
+                return;
+            }
+            this.msg     = '';
+            this.isError = false;
+
+            try {
+                const response = await apiFetch('/trekker/bookings/' + bookingId + '/cancel', {
+                    method: 'PUT'
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    this.isError = true;
+                    this.msg     = data.error || 'Failed to cancel booking.';
+                    return;
+                }
+
+                this.msg = data.message;
+                this.loadBookings();
+            } catch (err) {
+                this.isError = true;
+                this.msg     = 'Cannot connect to server.';
             }
         },
 
@@ -56,10 +97,13 @@ const MyBookings = {
                 <button class="btn btn-outline-dark btn-sm" @click="loadBookings">Refresh</button>
             </div>
 
-            <div v-if="loading" class="text-muted">Loading bookings...</div>
-            <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
+            <div v-if="msg" :class="isError ? 'alert alert-danger' : 'alert alert-success'" class="py-2">
+                {{ msg }}
+            </div>
 
-            <div v-if="!loading && !error" class="table-responsive">
+            <div v-if="loading" class="text-muted">Loading bookings...</div>
+
+            <div v-if="!loading" class="table-responsive">
                 <table class="table table-striped table-sm align-middle">
                     <thead class="table-dark">
                         <tr>
@@ -72,11 +116,12 @@ const MyBookings = {
                             <th>Booking Date</th>
                             <th>Booking Status</th>
                             <th>Payment</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="bookings.length === 0">
-                            <td colspan="9" class="text-center text-muted">You have not booked any treks yet.</td>
+                            <td colspan="10" class="text-center text-muted">You have not booked any treks yet.</td>
                         </tr>
                         <tr v-for="b in bookings" :key="b.id">
                             <td>{{ b.id }}</td>
@@ -91,6 +136,16 @@ const MyBookings = {
                                 <span :class="b.payment_status === 'Paid' ? 'badge bg-success' : 'badge bg-warning text-dark'">
                                     {{ b.payment_status }}
                                 </span>
+                            </td>
+                            <td>
+                                <button
+                                    v-if="canCancel(b)"
+                                    class="btn btn-outline-danger btn-sm"
+                                    @click="cancelBooking(b.id)"
+                                >
+                                    Cancel
+                                </button>
+                                <span v-else class="text-muted small">-</span>
                             </td>
                         </tr>
                     </tbody>

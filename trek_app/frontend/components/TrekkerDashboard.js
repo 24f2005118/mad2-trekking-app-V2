@@ -2,6 +2,7 @@ const TrekkerDashboard = {
     components: {
         BrowseTreks,
         MyBookings,
+        TrekkingHistory,
         ProfilePage
     },
 
@@ -32,6 +33,11 @@ const TrekkerDashboard = {
                             class="list-group-item list-group-item-action border-0 py-2"
                             :class="currentTab === 'MyBookings' ? 'active' : 'text-white bg-transparent'">
                             My Bookings
+                        </button>
+                        <button @click="goTo('TrekkingHistory')"
+                            class="list-group-item list-group-item-action border-0 py-2"
+                            :class="currentTab === 'TrekkingHistory' ? 'active' : 'text-white bg-transparent'">
+                            History
                         </button>
                         <button @click="goTo('ProfilePage')"
                             class="list-group-item list-group-item-action border-0 py-2"
