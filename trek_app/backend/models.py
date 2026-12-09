@@ -74,3 +74,16 @@ class Booking(db.Model):
 
     def __repr__(self):
         return f"<Booking user_id={self.user_id} trek_id={self.trek_id} status={self.booking_status}>"
+
+
+class Notification(db.Model):
+    __tablename__ = "notifications"
+
+    id         = db.Column(db.Integer, primary_key=True)
+    user_id    = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    message    = db.Column(db.String(255), nullable=False)
+    is_read    = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False)
+
+    def __repr__(self):
+        return f"<Notification user_id={self.user_id} read={self.is_read}>"

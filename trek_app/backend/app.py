@@ -34,10 +34,15 @@ def create_app():
     from routes.admin_routes   import admin_bp
     from routes.staff_routes   import staff_bp
     from routes.trekker_routes import trekker_bp
+    from routes.export_routes  import export_bp
     app.register_blueprint(auth_bp,    url_prefix='/api')
     app.register_blueprint(admin_bp,   url_prefix='/api/admin')
     app.register_blueprint(staff_bp,   url_prefix='/api/staff')
     app.register_blueprint(trekker_bp, url_prefix='/api/trekker')
+    app.register_blueprint(export_bp,  url_prefix='/api')
+
+    with app.app_context():
+        db.create_all()
 
     return app
 
