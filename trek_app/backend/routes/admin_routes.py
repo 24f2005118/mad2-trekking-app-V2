@@ -337,6 +337,7 @@ def toggle_active(user_id):
 @admin_bp.route("/search", methods=["GET"])
 @role_required("admin")
 def search():
+    """Searches treks, staff, or trekkers by name or numeric ID."""
     q           = request.args.get("q", "").strip()
     search_type = request.args.get("type", "treks")
 
@@ -346,17 +347,29 @@ def search():
     result = []
 
     if search_type == "treks":
-        treks = Trek.query.filter(Trek.name.ilike(f"%{q}%")).all()
+        if q.isdigit():
+            q_id = int(q)
+            treks = Trek.query.filter((Trek.id == q_id) | (Trek.name.ilike(f"%{q}%"))).all()
+        else:
+            treks = Trek.query.filter(Trek.name.ilike(f"%{q}%")).all()
         for trek in treks:
             result.append({"id": trek.id, "name": trek.name, "location": trek.location, "status": trek.status, "difficulty": trek.difficulty})
 
     elif search_type == "staff":
-        users = User.query.filter(User.role == "staff", User.name.ilike(f"%{q}%")).all()
+        if q.isdigit():
+            q_id = int(q)
+            users = User.query.filter(User.role == "staff", (User.id == q_id) | (User.name.ilike(f"%{q}%"))).all()
+        else:
+            users = User.query.filter(User.role == "staff", User.name.ilike(f"%{q}%")).all()
         for user in users:
             result.append({"id": user.id, "name": user.name, "email": user.email, "is_active": user.is_active})
 
     elif search_type == "users":
-        users = User.query.filter(User.role == "trekker", User.name.ilike(f"%{q}%")).all()
+        if q.isdigit():
+            q_id = int(q)
+            users = User.query.filter(User.role == "trekker", (User.id == q_id) | (User.name.ilike(f"%{q}%"))).all()
+        else:
+            users = User.query.filter(User.role == "trekker", User.name.ilike(f"%{q}%")).all()
         for user in users:
             result.append({"id": user.id, "name": user.name, "email": user.email, "is_active": user.is_active})
 

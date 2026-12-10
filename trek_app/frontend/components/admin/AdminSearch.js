@@ -39,7 +39,7 @@ const AdminSearch = {
             <div class="row g-2 mb-3">
                 <div class="col-md-5">
                     <input type="text" class="form-control" v-model="query"
-                        placeholder="Search by name..." @keyup.enter="doSearch">
+                        placeholder="Search by name or ID" @keyup.enter="doSearch">
                 </div>
                 <div class="col-md-3">
                     <select class="form-select" v-model="searchType">
