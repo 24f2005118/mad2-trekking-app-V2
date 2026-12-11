@@ -2,7 +2,8 @@ from datetime import date
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import get_jwt_identity
 from models import db, User, Trek, Booking
-from helpers import role_required
+from helpers import role_required, clear_trek_cache
+from extensions import cache
 
 trekker_bp = Blueprint("trekker", __name__)
 
@@ -52,6 +53,7 @@ def update_profile():
 @trekker_bp.route("/treks", methods=["GET"])
 @role_required("trekker")
 def get_open_treks():
+    """Returns open treks matching optional filters, cached for 60 seconds per filter combination."""
     difficulty = request.args.get("difficulty", "").strip()
     location   = request.args.get("location", "").strip()
     duration   = request.args.get("duration", "").strip()
@@ -59,6 +61,15 @@ def get_open_treks():
     if not search:
         search = request.args.get("q", "").strip()
 
+    # Include all filter params in the cache key so filtered results never mix with
+    # unfiltered results. Open treks are identical for every trekker.
+    cache_key = f"open_treks:{difficulty}:{location}:{duration}:{search}"
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        print(f"CACHE HIT: {cache_key}")
+        return jsonify(cached_data), 200
+
+    print(f"CACHE MISS: {cache_key}")
     query = Trek.query.filter_by(status="Open")
 
     if difficulty:
@@ -101,6 +112,7 @@ def get_open_treks():
             "description":     trek.description
         })
 
+    cache.set(cache_key, result, timeout=60)
     return jsonify(result), 200
 
 
@@ -143,6 +155,7 @@ def book_trek(trek_id):
 
     trek.available_slots = trek.available_slots - 1
     db.session.commit()
+    clear_trek_cache()
 
     return jsonify({
         "message":         "Trek booked successfully",
@@ -200,6 +213,7 @@ def cancel_booking(booking_id):
             trek.available_slots = trek.available_slots + 1
 
     db.session.commit()
+    clear_trek_cache()
 
     return jsonify({
         "message":        "Booking cancelled successfully",

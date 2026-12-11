@@ -22,16 +22,17 @@ const App = {
 
     template: `
         <div>
-            <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
-                <span class="navbar-brand fw-bold">🏔️ Trek App</span>
+            <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top px-4">
+                <router-link class="navbar-brand fw-bold" to="/">TrekApp</router-link>
                 <div class="ms-auto d-flex align-items-center gap-3">
                     <template v-if="!authState.token">
-                        <router-link class="btn btn-outline-light btn-sm" to="/login">Login</router-link>
-                        <router-link class="btn btn-outline-light btn-sm" to="/register">Register</router-link>
+                        <router-link class="nav-link text-white fw-semibold" to="/login">Log In</router-link>
+                        <router-link class="btn btn-success btn-sm fw-bold px-3" to="/register">Register</router-link>
                     </template>
                     <template v-else>
+                        <router-link class="nav-link text-white fw-semibold" :to="'/' + authState.role">Dashboard</router-link>
                         <span class="text-white">👤 {{ authState.name }}</span>
-                        <button class="btn btn-outline-light btn-sm" @click="logout">Logout</button>
+                        <button class="btn btn-danger btn-sm fw-bold px-3" @click="logout">Log Out</button>
                     </template>
                 </div>
             </nav>

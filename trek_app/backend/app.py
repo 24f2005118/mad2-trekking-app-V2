@@ -1,6 +1,8 @@
 from flask import Flask, request, make_response
+import redis
 from config import Config
 from models import db
+from extensions import cache
 from flask_jwt_extended import JWTManager
 
 jwt = JWTManager()
@@ -27,6 +29,15 @@ def create_app():
     app.config.from_object(Config)
     db.init_app(app)
     jwt.init_app(app)
+
+    try:
+        r = redis.from_url(app.config["CACHE_REDIS_URL"], socket_connect_timeout=1)
+        r.ping()
+    except Exception:
+        print("Redis not reachable - falling back to SimpleCache")
+        app.config["CACHE_TYPE"] = "SimpleCache"
+
+    cache.init_app(app)
     app.before_request(handle_options_requests)
     app.after_request(add_cors_headers)
 

@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import get_jwt_identity
 from models import db, Trek, Booking
-from helpers import role_required, is_valid_status_transition
+from helpers import role_required, is_valid_status_transition, clear_trek_cache
 
 staff_bp = Blueprint("staff", __name__)
 
@@ -79,6 +79,7 @@ def update_slots(trek_id):
 
     trek.available_slots = new_slots
     db.session.commit()
+    clear_trek_cache()
 
     return jsonify({
         "message": "Available slots updated successfully",
@@ -106,6 +107,7 @@ def open_or_close_trek(trek_id):
 
     trek.status = new_status
     db.session.commit()
+    clear_trek_cache()
 
     return jsonify({
         "message": f"Trek status updated to {new_status}",
@@ -139,6 +141,7 @@ def update_trek_progress(trek_id):
             booking.booking_status = "Completed"
 
     db.session.commit()
+    clear_trek_cache()
 
     return jsonify({
         "message": f"Trek marked as {new_status}",

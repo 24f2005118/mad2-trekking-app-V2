@@ -17,3 +17,7 @@ class Config:
     MAIL_SERVER = os.environ.get("MAIL_SERVER", "localhost")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", 1025))
     MAIL_SENDER = os.environ.get("MAIL_SENDER", "noreply@trekapp.com")
+
+    CACHE_TYPE = "RedisCache"
+    CACHE_REDIS_URL = os.environ.get("CACHE_REDIS_URL", "redis://localhost:6379/1")
+    CACHE_DEFAULT_TIMEOUT = 60

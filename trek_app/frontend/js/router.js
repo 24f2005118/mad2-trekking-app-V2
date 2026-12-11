@@ -1,7 +1,7 @@
 const router = VueRouter.createRouter({
     history: VueRouter.createWebHashHistory(),
     routes: [
-        { path: '/', redirect: '/login' },
+        { path: '/',         component: HomePage },
         { path: '/login',    component: LoginPage },
         { path: '/register', component: RegisterPage },
         { path: '/admin',   component: AdminDashboard,   meta: { requiresRole: 'admin' } },

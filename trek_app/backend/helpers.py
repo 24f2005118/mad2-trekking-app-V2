@@ -2,6 +2,7 @@ from functools import wraps
 from flask import jsonify
 from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 from models import User
+from extensions import cache
 
 ALLOWED_TREK_TRANSITIONS = {
     "Pending":   ["Approved"],
@@ -15,13 +16,22 @@ ALLOWED_TREK_TRANSITIONS = {
 
 
 def is_valid_status_transition(current_status, new_status):
+    """Checks whether changing a trek's status from current_status to new_status is allowed."""
     if current_status == new_status:
         return True
     allowed = ALLOWED_TREK_TRANSITIONS.get(current_status, [])
     return new_status in allowed
 
 
+def clear_trek_cache():
+    """Deletes cached trek listings, admin trek list, and admin stats when data changes."""
+    cache.delete("admin_treks")
+    cache.delete("admin_stats")
+    cache.clear()
+
+
 def role_required(required_role):
+    """Decorator that verifies JWT and checks that the active user has the required role."""
     def decorator(route_function):
         @wraps(route_function)
         def wrapper(*args, **kwargs):

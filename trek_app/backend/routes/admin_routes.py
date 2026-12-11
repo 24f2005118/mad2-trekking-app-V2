@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from models import db, User, StaffProfile, Trek, Booking
-from helpers import role_required, is_valid_status_transition
+from helpers import role_required, is_valid_status_transition, clear_trek_cache
+from extensions import cache
 from werkzeug.security import generate_password_hash
 from datetime import date
 
@@ -48,19 +49,41 @@ def staff_to_dict(user):
 @admin_bp.route("/stats", methods=["GET"])
 @role_required("admin")
 def get_stats():
-    return jsonify({
+    """Returns dashboard counts for admin, cached for 60 seconds under a fixed key."""
+    cache_key = "admin_stats"
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        print(f"CACHE HIT: {cache_key}")
+        return jsonify(cached_data), 200
+
+    print(f"CACHE MISS: {cache_key}")
+    result = {
         "total_treks":    Trek.query.count(),
         "total_users":    User.query.filter_by(role="trekker").count(),
         "total_staff":    User.query.filter_by(role="staff").count(),
         "total_bookings": Booking.query.count()
-    }), 200
+    }
+    cache.set(cache_key, result, timeout=60)
+    return jsonify(result), 200
 
 
 @admin_bp.route("/treks", methods=["GET"])
 @role_required("admin")
 def list_treks():
+    """Returns all treks for admin, cached for 60 seconds under a fixed key."""
+    cache_key = "admin_treks"
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        print(f"CACHE HIT: {cache_key}")
+        return jsonify(cached_data), 200
+
+    print(f"CACHE MISS: {cache_key}")
     treks = Trek.query.order_by(Trek.id.desc()).all()
-    return jsonify([trek_to_dict(t) for t in treks]), 200
+    result = []
+    for t in treks:
+        result.append(trek_to_dict(t))
+    cache.set(cache_key, result, timeout=60)
+    return jsonify(result), 200
 
 
 @admin_bp.route("/treks", methods=["POST"])
@@ -116,6 +139,7 @@ def create_trek():
     )
     db.session.add(trek)
     db.session.commit()
+    clear_trek_cache()
     return jsonify({"message": "Trek created successfully", "id": trek.id}), 201
 
 
@@ -179,6 +203,7 @@ def update_trek(trek_id):
             trek.assigned_staff_id = staff.id
 
     db.session.commit()
+    clear_trek_cache()
     return jsonify({"message": "Trek updated successfully"}), 200
 
 
@@ -195,6 +220,7 @@ def delete_trek(trek_id):
 
     db.session.delete(trek)
     db.session.commit()
+    clear_trek_cache()
     return jsonify({"message": "Trek deleted successfully"}), 200
 
 
@@ -213,6 +239,7 @@ def assign_staff(trek_id):
     if not staff_id:
         trek.assigned_staff_id = None
         db.session.commit()
+        clear_trek_cache()
         return jsonify({"message": "Staff unassigned from trek"}), 200
 
     staff = db.session.get(User, int(staff_id))
@@ -221,6 +248,7 @@ def assign_staff(trek_id):
 
     trek.assigned_staff_id = staff.id
     db.session.commit()
+    clear_trek_cache()
     return jsonify({"message": f"Staff '{staff.name}' assigned to trek"}), 200
 
 
@@ -272,6 +300,7 @@ def create_staff():
     )
     db.session.add(profile)
     db.session.commit()
+    clear_trek_cache()
     return jsonify({"message": "Staff created successfully", "id": new_user.id}), 201
 
 
@@ -330,6 +359,7 @@ def toggle_active(user_id):
 
     user.is_active = not user.is_active
     db.session.commit()
+    clear_trek_cache()
     status = "activated" if user.is_active else "deactivated"
     return jsonify({"message": f"User {status} successfully", "is_active": user.is_active}), 200
 
